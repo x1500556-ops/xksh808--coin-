@@ -132,12 +132,17 @@ This checkout also contains a zero-dependency Node server for reverse-engineerin
 
 ### Run the builder
 
+[Open the linked wiki and path map](WIKI.md) for setup, architecture, coin, and real-mining notes.
+
 ```sh
+npm run repo:quickstart
+# or, separately:
+npm run repo:setup
 npm run repo:serve
 # open http://localhost:8080
 ```
 
-The server binds `0.0.0.0` for the Arena preview. Index the current checkout without network access, or sync your GitHub owner (the owner is derived from `origin`, or set `GH_OWNER` explicitly):
+`repo:quickstart` indexes the current checkout and starts the server without requiring `npm install` for GIRMCP. The server binds `0.0.0.0` for the Arena preview. Index the current checkout without network access, or sync your GitHub owner (the owner is derived from `origin`, or set `GH_OWNER` explicitly):
 
 ```sh
 npm run repo:local

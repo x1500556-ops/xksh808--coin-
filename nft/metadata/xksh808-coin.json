@@ -6,7 +6,7 @@
   "attributes": [
     { "trait_type": "Runtime", "value": "JavaScript" },
     { "trait_type": "Primary stack", "value": "React" },
-    { "trait_type": "Files", "display_type": "number", "value": 69 },
+    { "trait_type": "Files", "display_type": "number", "value": 75 },
     { "trait_type": "Code files", "display_type": "number", "value": 26 },
     { "trait_type": "Dependencies", "display_type": "number", "value": 10 },
     { "trait_type": "Endpoints", "display_type": "number", "value": 0 },

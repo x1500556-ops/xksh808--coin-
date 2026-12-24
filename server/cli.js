@@ -48,6 +48,8 @@ async function main() {
 ${c.bold("GIRMCP")} — make every repo talk, then build from them.
 
   node server/cli.js serve                      run UI + MCP + API  (or: npm run repo:serve)
+  node server/cli.js setup                      index this checkout + write MCP configs (offline)
+  node server/cli.js setup --serve              setup, then start the server (or: npm run repo:quickstart)
   node server/cli.js sync [--force] [--limit N] gitreverse every repo you own
   node server/cli.js local [dir]                index a local checkout (no network)
   node server/cli.js repos                      list indexed repos
@@ -61,6 +63,24 @@ ${c.bold("GIRMCP")} — make every repo talk, then build from them.
   node server/cli.js stats
 `);
       return;
+
+    case "setup": {
+      const major = Number(process.versions.node.split(".")[0]);
+      if (major < 18) throw new Error(`Node 18+ is required; found ${process.version}`);
+      const spec = indexer.indexLocalRepo(store.ROOT, { name: path.basename(store.ROOT) });
+      const { bundle } = indexer.writeAllMcpConfigs();
+      console.log(c.green("ready") + ` — indexed ${spec.fullName} (${spec.tree.fileCount} files)`);
+      console.log(c.dim(`MCP bundle: ${Object.keys(bundle.mcpServers).length} endpoints (collection + scoped repos)`));
+      console.log(c.dim("paths:"));
+      console.log(`  app/index.html\n  server/index.js\n  data/repos/${spec.id}.json\n  data/mcp.json\n  mcp.json (generated, git-ignored)`);
+      if (flags.serve) {
+        console.log(c.dim("starting GIRMCP on 0.0.0.0…"));
+        await import("./index.js");
+      } else {
+        console.log(c.dim("\nnext: npm run repo:serve  ·  optional GitHub sync: npm run repo:sync"));
+      }
+      return;
+    }
 
     case "serve": {
       await import("./index.js");

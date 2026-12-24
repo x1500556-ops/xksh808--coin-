@@ -21,6 +21,8 @@
     "start": "react-scripts start",
     "build": "react-scripts build",
     "repo:serve": "node server/index.js",
+    "repo:setup": "node server/cli.js setup",
+    "repo:quickstart": "node server/cli.js setup --serve",
     "repo:sync": "node server/cli.js sync",
     "repo:local": "node server/cli.js local .",
     "repo:spec": "node server/cli.js spec",
