@@ -149,7 +149,7 @@ npm run repo:local
 GH_OWNER=x1500556-ops npm run repo:sync
 ```
 
-`data/` contains generated specs, plans, packs, and approval records and is intentionally git-ignored. `mcp.example.json` is the tracked MCP template; `npm run repo:mcp` writes the full local `mcp.json` after indexing.
+`data/` contains generated specs, plans, packs, approval records, and browser workspaces and is intentionally git-ignored. `mcp.example.json` is the tracked MCP template; `npm run repo:mcp` writes the full local `mcp.json` after indexing.
 
 ### Talk to repos over MCP
 
@@ -163,6 +163,10 @@ Send JSON-RPC 2.0 messages such as `initialize`, `tools/list`, and `tools/call`.
 ### BYOXKSH808 builder
 
 The Build view offers plain-language templates for **website, editor, phone, game, poster, video, chatbot, and shop**. One tap creates a phased plan; the next step creates a ZIP containing the app shell, provenance, build plan, agent notes, MCP wiring, and optional NFT metadata. Packs start as drafts. RSIS808 approval is a local review gate, and any later repository work should use a branch and PR rather than overwrite `main`.
+
+### Browser project workspace
+
+Open **Workspace** for a phone-friendly editor with real project files, a sandboxed static preview, fixed syntax/Git checks, a downloadable zero-dependency Node starter, and approval-gated agent drafts. It is a browser project workspace—not a Linux VM or remote desktop—and does not expose arbitrary shell commands or publish anything automatically. See the [workspace guide](docs/workspace.md) for the full-stack/local-run boundary and approval behavior.
 
 ### Coin and wallet boundary
 

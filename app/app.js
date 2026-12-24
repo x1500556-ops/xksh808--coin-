@@ -26,6 +26,10 @@ const state = {
   wallet: { address: null, chainId: null, available: false },
   approvedPacks: new Set(),
   wakeLock: null,
+  workspaces: [],
+  workspace: null,
+  workspaceFile: "",
+  workspaceDraft: null,
 };
 
 const KIND_GOALS = {
@@ -377,6 +381,7 @@ function setView(name) {
     renderWallet();
     if (!state.coinLoaded) loadCoin();
   }
+  if (name === "workspace") loadWorkspaces();
 }
 
 function renderTop() {
@@ -1043,6 +1048,246 @@ async function renderConfig() {
   }
 }
 
+/* ---------------- browser project workspace ---------------- */
+
+function renderWorkspaceEmpty() {
+  $("#workspaceStatus").textContent = "Create a workspace or choose an existing one.";
+  $("#workspaceFiles").innerHTML = '<span class="dim">No workspace open</span>';
+  $("#workspaceFileCount").textContent = "";
+  $("#workspaceFilePath").textContent = "Select a file";
+  $("#workspaceEditor").value = "";
+  $("#workspaceEditor").disabled = true;
+  $("#workspaceSave").disabled = true;
+  $("#workspacePreviewFrame").removeAttribute("src");
+  $("#workspacePreviewLink").href = "#";
+  $("#workspaceRefreshPreview").disabled = true;
+  $("#workspaceDownload").href = "#";
+  $("#workspaceDraft").innerHTML = "";
+}
+
+async function loadWorkspaces(preferredId = null) {
+  const select = $("#workspaceSelect");
+  try {
+    const res = await api("/api/workspaces");
+    state.workspaces = res.workspaces || [];
+    const current = preferredId || state.workspace?.id || select.value;
+    select.innerHTML = state.workspaces.length
+      ? state.workspaces.map((ws) => `<option value="${esc(ws.id)}">${esc(ws.name)} · ${esc(ws.branch)}</option>`).join("")
+      : '<option value="">no workspaces yet</option>';
+    if (!state.workspaces.length) {
+      state.workspace = null;
+      renderWorkspaceEmpty();
+      return;
+    }
+    const id = state.workspaces.some((ws) => ws.id === current) ? current : state.workspaces[0].id;
+    select.value = id;
+    await openWorkspace(id);
+  } catch (err) {
+    $("#workspaceStatus").textContent = `Could not load workspaces: ${err.message}`;
+  }
+}
+
+async function createWorkspace() {
+  const btn = $("#workspaceCreate");
+  const name = $("#workspaceName").value.trim() || "My fullstack app";
+  btn.disabled = true;
+  try {
+    const ws = await api("/api/workspaces", { method: "POST", body: { name } });
+    state.workspace = ws;
+    $("#workspaceName").value = "";
+    await loadWorkspaces(ws.id);
+    toast(`workspace created — ${ws.files.length} real project files`);
+  } catch (err) {
+    toast(err.message, "err");
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function openWorkspace(workspaceId, preferredFile = null) {
+  if (!workspaceId) return;
+  try {
+    const ws = await api(`/api/workspaces/${encodeURIComponent(workspaceId)}`);
+    state.workspace = ws;
+    state.workspaceDraft = null;
+    $("#workspaceSelect").value = ws.id;
+    $("#workspaceDraft").innerHTML = "";
+    renderWorkspace();
+    const file = preferredFile || (ws.files.some((f) => f.path === "public/index.html") ? "public/index.html" : ws.files[0]?.path);
+    if (file) await readWorkspaceFile(file);
+  } catch (err) {
+    $("#workspaceStatus").textContent = `Could not open workspace: ${err.message}`;
+  }
+}
+
+function renderWorkspace() {
+  const ws = state.workspace;
+  if (!ws) return renderWorkspaceEmpty();
+  $("#workspaceStatus").textContent = `${ws.name} · ${ws.branch} · ${ws.gitInitialized ? "git ready" : "git unavailable"} · agent drafts require approval`;
+  $("#workspaceFileCount").textContent = `${ws.files.length} files`;
+  $("#workspaceFiles").innerHTML = ws.files.length
+    ? ws.files.map((file) => `<button class="workspace-file" data-path="${esc(file.path)}"><span>${esc(file.path)}</span><small>${(file.bytes / 1024).toFixed(1)}k</small></button>`).join("")
+    : '<span class="dim">No files</span>';
+  $$("#workspaceFiles .workspace-file").forEach((button) => button.addEventListener("click", () => readWorkspaceFile(button.dataset.path)));
+  const base = `/api/workspaces/${encodeURIComponent(ws.id)}`;
+  $("#workspaceDownload").href = `${base}/download`;
+  const preview = `${base}/preview/`;
+  $("#workspacePreviewFrame").src = preview;
+  $("#workspacePreviewLink").href = preview;
+  $("#workspaceRefreshPreview").disabled = false;
+  $("#workspaceFilePath").textContent = "Select a file";
+  $("#workspaceEditor").value = "";
+  $("#workspaceEditor").disabled = true;
+  $("#workspaceSave").disabled = true;
+}
+
+async function readWorkspaceFile(filePath) {
+  if (!state.workspace || !filePath) return;
+  try {
+    const file = await api(`/api/workspaces/${encodeURIComponent(state.workspace.id)}/file?path=${encodeURIComponent(filePath)}`);
+    state.workspaceFile = file.path;
+    $("#workspaceFilePath").textContent = file.path;
+    $("#workspaceEditor").value = file.text;
+    $("#workspaceEditor").disabled = false;
+    $("#workspaceSave").disabled = false;
+    $$("#workspaceFiles .workspace-file").forEach((button) => button.classList.toggle("active", button.dataset.path === file.path));
+  } catch (err) {
+    toast(err.message, "err");
+  }
+}
+
+async function saveWorkspaceFile() {
+  if (!state.workspace || !state.workspaceFile) return;
+  const btn = $("#workspaceSave");
+  btn.disabled = true;
+  try {
+    await api(`/api/workspaces/${encodeURIComponent(state.workspace.id)}/file`, {
+      method: "POST",
+      body: { path: state.workspaceFile, content: $("#workspaceEditor").value },
+    });
+    toast(`${state.workspaceFile} saved locally`);
+    refreshWorkspacePreview();
+  } catch (err) {
+    toast(err.message, "err");
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function refreshWorkspacePreview() {
+  if (!state.workspace) return;
+  const preview = `/api/workspaces/${encodeURIComponent(state.workspace.id)}/preview/`;
+  $("#workspacePreviewFrame").src = `${preview}?v=${Date.now()}`;
+  $("#workspacePreviewLink").href = preview;
+}
+
+async function createWorkspaceFile() {
+  if (!state.workspace) return toast("open a workspace first", "err");
+  const input = $("#workspaceNewPath");
+  const filePath = input.value.trim();
+  if (!filePath) return toast("enter a project file path", "err");
+  const btn = $("#workspaceNewFile");
+  btn.disabled = true;
+  try {
+    await api(`/api/workspaces/${encodeURIComponent(state.workspace.id)}/file`, {
+      method: "POST",
+      body: { path: filePath, content: "", createOnly: true },
+    });
+    input.value = "";
+    await openWorkspace(state.workspace.id, filePath);
+    toast(`${filePath} created — save content when ready`);
+  } catch (err) {
+    toast(err.message, "err");
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function draftWorkspaceAgent() {
+  if (!state.workspace) return toast("open a workspace first", "err");
+  const message = $("#workspaceAgentInput").value.trim();
+  if (!message) return toast("describe the draft first", "err");
+  const btn = $("#workspaceDraftBtn");
+  btn.disabled = true;
+  try {
+    const draft = await api(`/api/workspaces/${encodeURIComponent(state.workspace.id)}/agent/draft`, { method: "POST", body: { message } });
+    state.workspaceDraft = draft;
+    renderWorkspaceDraft(draft);
+    toast("agent draft created — no files changed");
+  } catch (err) {
+    toast(err.message, "err");
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function renderWorkspaceDraft(draft) {
+  $("#workspaceDraft").innerHTML = `
+    <div class="workspace-draft-card">
+      <h4>DRAFT · not applied</h4>
+      <p>${esc(draft.message)}</p>
+      ${draft.changes.map((change, index) => `<code>${esc(change.operation)} · ${esc(change.path)}</code><p>${esc(change.reason)}</p><details><summary>review proposed content</summary><pre class="code">${esc(change.content.slice(0, 1800))}${change.content.length > 1800 ? "\n… truncated; use Review full" : ""}</pre></details><button class="btn ghost small" type="button" data-draft-change="${index}">Review full</button>`).join("")}
+      <button class="btn primary wide" id="workspaceApproveDraft">Approve & apply locally</button>
+      <p class="fine-print">Approval writes only these reviewed changes. It does not push, publish, mint, or send a wallet transaction. Files changed since the draft are protected.</p>
+    </div>`;
+  $$("#workspaceDraft [data-draft-change]").forEach((button) => button.addEventListener("click", () => {
+    const change = state.workspaceDraft?.changes[Number(button.dataset.draftChange)];
+    if (!change) return;
+    $("#modalTitle").textContent = `${change.operation} · ${change.path}`;
+    $("#modalBody").textContent = change.content;
+    $("#modal").classList.remove("hidden");
+  }));
+  $("#workspaceApproveDraft").addEventListener("click", approveWorkspaceDraft);
+}
+
+async function approveWorkspaceDraft() {
+  if (!state.workspace || !state.workspaceDraft) return;
+  const btn = $("#workspaceApproveDraft");
+  btn.disabled = true;
+  try {
+    const result = await api(`/api/workspaces/${encodeURIComponent(state.workspace.id)}/agent/approve`, {
+      method: "POST",
+      body: { draftId: state.workspaceDraft.id, approved: true },
+    });
+    toast("agent draft applied locally — nothing published");
+    await openWorkspace(state.workspace.id, result.files[0]);
+  } catch (err) {
+    toast(err.message, "err");
+    btn.disabled = false;
+  }
+}
+
+async function runWorkspaceCommand(command) {
+  if (!state.workspace) return toast("open a workspace first", "err");
+  const output = $("#workspaceCommandOutput");
+  output.textContent = `running ${command}…`;
+  $$(".workspace-command").forEach((button) => { button.disabled = true; });
+  try {
+    const result = await api(`/api/workspaces/${encodeURIComponent(state.workspace.id)}/command`, { method: "POST", body: { command } });
+    output.textContent = result.output || "(no output)";
+  } catch (err) {
+    output.textContent = err.message;
+  } finally {
+    $$(".workspace-command").forEach((button) => { button.disabled = false; });
+  }
+}
+
+function initWorkspaceEvents() {
+  $("#workspaceCreate").addEventListener("click", createWorkspace);
+  $("#workspaceSelect").addEventListener("change", (event) => openWorkspace(event.target.value));
+  $("#workspaceSave").addEventListener("click", saveWorkspaceFile);
+  $("#workspaceNewFile").addEventListener("click", createWorkspaceFile);
+  $("#workspaceNewPath").addEventListener("keydown", (event) => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      createWorkspaceFile();
+    }
+  });
+  $("#workspaceRefreshPreview").addEventListener("click", refreshWorkspacePreview);
+  $("#workspaceDraftBtn").addEventListener("click", draftWorkspaceAgent);
+  $$(".workspace-command").forEach((button) => button.addEventListener("click", () => runWorkspaceCommand(button.dataset.command)));
+}
+
 /* ---------------- coin + read-only wallet ---------------- */
 
 async function loadCoin() {
@@ -1284,6 +1529,7 @@ function initEvents() {
 async function boot() {
   initMineLayer();
   initNav();
+  initWorkspaceEvents();
   initEvents();
   await initWallet();
   try {

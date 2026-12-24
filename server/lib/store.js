@@ -11,8 +11,9 @@ export const DATA_DIR = process.env.R2N_DATA_DIR
 export const REPO_DIR = path.join(DATA_DIR, "repos");
 export const BUILD_DIR = path.join(DATA_DIR, "builds");
 export const MCP_DIR = path.join(DATA_DIR, "mcp");
+export const WORKSPACE_DIR = path.join(DATA_DIR, "workspaces");
 
-for (const dir of [DATA_DIR, REPO_DIR, BUILD_DIR, MCP_DIR]) {
+for (const dir of [DATA_DIR, REPO_DIR, BUILD_DIR, MCP_DIR, WORKSPACE_DIR]) {
   fs.mkdirSync(dir, { recursive: true });
 }
 

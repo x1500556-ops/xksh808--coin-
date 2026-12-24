@@ -10,6 +10,7 @@ import * as indexer from "./lib/indexer.js";
 import * as retrieval from "./lib/retrieval.js";
 import * as r2n from "./lib/r2n.js";
 import * as mcp from "./lib/mcp.js";
+import * as workspace from "./lib/workspace.js";
 import { repoCardSvg } from "./lib/card.js";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -71,6 +72,19 @@ async function readJsonBody(req) {
   } catch {
     throw new Error("invalid JSON body");
   }
+}
+
+async function readWorkspaceBody(req) {
+  const body = await readJsonBody(req).catch((err) => {
+    err.status = err.message === "payload too large" ? 413 : 400;
+    throw err;
+  });
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    const err = new Error("JSON object body required");
+    err.status = 400;
+    throw err;
+  }
+  return body;
 }
 
 function baseUrl(req) {
@@ -360,6 +374,74 @@ const server = http.createServer(async (req, res) => {
 
     if (pathname === "/api/mcp/tools") return json(res, 200, mcp.capabilities);
 
+    /* ----------------------------- workspaces -------------------------- */
+    if (pathname === "/api/workspaces") {
+      if (method === "GET") {
+        const workspaces = workspace.listWorkspaces();
+        return json(res, 200, { count: workspaces.length, workspaces });
+      }
+      if (method === "POST") {
+        const body = await readWorkspaceBody(req);
+        return json(res, 201, workspace.createWorkspace({ name: body.name }));
+      }
+      return json(res, 405, { error: "method not allowed" });
+    }
+
+    const workspaceMatch = pathname.match(/^\/api\/workspaces\/([^/]+)(?:\/(.*))?$/);
+    if (workspaceMatch) {
+      const tail = workspaceMatch[2] || "";
+      try {
+        const workspaceId = decodeURIComponent(workspaceMatch[1]);
+        if (!tail) {
+          if (method !== "GET") return json(res, 405, { error: "method not allowed" });
+          return json(res, 200, workspace.workspaceDetail(workspaceId));
+        }
+        if (tail.startsWith("preview/api/")) {
+          if (!["GET", "POST"].includes(method)) return json(res, 405, { error: "method not allowed" });
+          const body = method === "POST" ? await readWorkspaceBody(req) : {};
+          const result = workspace.previewApi(workspaceId, method, tail.slice("preview/".length), body);
+          return json(res, result.status, result.body);
+        }
+        if (tail === "file") {
+          if (method === "GET") {
+            return json(res, 200, workspace.readWorkspaceFile(workspaceId, url.searchParams.get("path")));
+          }
+          if (method === "POST") {
+            const body = await readWorkspaceBody(req);
+            return json(res, 200, workspace.writeWorkspaceFile(workspaceId, body.path, body.content, { createOnly: body.createOnly === true }));
+          }
+          return json(res, 405, { error: "method not allowed" });
+        }
+        if (tail === "agent/draft" && method === "POST") {
+          const body = await readWorkspaceBody(req);
+          return json(res, 201, workspace.draftAgent(workspaceId, body.message));
+        }
+        if (tail === "agent/approve" && method === "POST") {
+          const body = await readWorkspaceBody(req);
+          return json(res, 200, workspace.approveDraft(workspaceId, body.draftId, { approved: body.approved === true }));
+        }
+        if (tail === "command" && method === "POST") {
+          const body = await readWorkspaceBody(req);
+          return json(res, 200, await workspace.runWorkspaceCommand(workspaceId, body.command));
+        }
+        if (tail === "download" && method === "GET") {
+          const zip = workspace.downloadWorkspace(workspaceId);
+          return send(res, 200, zip, {
+            "content-type": "application/zip",
+            "content-disposition": `attachment; filename="${workspaceId}.zip"`,
+          });
+        }
+        if ((tail === "preview" || tail.startsWith("preview/")) && method === "GET") {
+          const filePath = tail === "preview" ? "index.html" : decodeURIComponent(tail.slice("preview/".length));
+          const file = workspace.previewFile(workspaceId, filePath || "index.html");
+          return send(res, 200, file.body, { "content-type": file.type });
+        }
+        return json(res, 404, { error: "workspace route not found" });
+      } catch (err) {
+        return json(res, err.status || (err instanceof URIError ? 400 : 500), { error: err.message });
+      }
+    }
+
     /* ------------------------------- static ---------------------------- */
     if (pathname === "/" || pathname === "/index.html") return serveStatic(res, "index.html");
     if (pathname.startsWith("/assets/") || pathname.startsWith("/app/")) {
@@ -370,7 +452,7 @@ const server = http.createServer(async (req, res) => {
     return json(res, 404, { error: "not found", path: pathname });
   } catch (err) {
     console.error("[error]", pathname, err.message);
-    return json(res, 500, { error: err.message });
+    return json(res, err.status || (err instanceof URIError ? 400 : 500), { error: err.message });
   }
 });
 

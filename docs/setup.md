@@ -50,7 +50,9 @@ Expected health shape: `ok: true`, a server name, GitHub token status, and an in
 | `package.json` | npm scripts, including `repo:setup` and `repo:quickstart` |
 | `server/cli.js` | command implementations |
 | `server/index.js` | server entrypoint |
-| `app/index.html` | builder page |
+| `app/index.html` | builder page and Workspace view |
+| `server/lib/workspace.js` | browser project workspace engine |
+| `data/workspaces/` | generated phone-workspace projects and drafts; git-ignored |
 | `data/repos/` | generated repo specs |
 | `data/mcp.json` | generated collection bundle |
 | `mcp.json` | generated root bundle, ignored by Git |

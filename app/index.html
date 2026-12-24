@@ -47,6 +47,7 @@
     <button class="rail-item" data-view="build"><span>04</span>BYO Build</button>
     <button class="rail-item" data-view="coin"><span>05</span>Coin</button>
     <button class="rail-item" data-view="mcp"><span>06</span>MCP</button>
+    <button class="rail-item" data-view="workspace"><span>07</span>Workspace</button>
     <div class="rail-foot">
       <div class="mini" id="githubState">checking github…</div>
       <div class="mini" id="syncState">not synced this session</div>
@@ -288,6 +289,64 @@
       <div class="panel">
         <div class="panel-head"><h3>Per-repo endpoints</h3><span class="dim" id="perRepoCount"></span></div>
         <div class="per-repo" id="perRepoList"></div>
+      </div>
+    </section>
+    <!-- 07 WORKSPACE -->
+    <section class="view" id="view-workspace">
+      <div class="view-head">
+        <div>
+          <p class="eyebrow">07 / browser linux-style workspace</p>
+          <h1>Build from your phone</h1>
+          <p class="lede">A browser project workspace for full-stack apps and agent-style drafts. Edit real files, preview the UI, run safe checks, and download a runnable Node app. This is not a Linux VM or remote desktop; there is no arbitrary shell or automatic publishing.</p>
+        </div>
+      </div>
+
+      <div class="panel workspace-toolbar">
+        <div class="workspace-create">
+          <input class="input" id="workspaceName" placeholder="new app name" maxlength="60" />
+          <button class="btn primary" id="workspaceCreate">New workspace</button>
+        </div>
+        <select class="input" id="workspaceSelect" aria-label="Open workspace"></select>
+        <a class="btn ghost" id="workspaceDownload" href="#">Download app .zip</a>
+      </div>
+      <div class="workspace-status" id="workspaceStatus">Create a workspace or choose an existing one.</div>
+
+      <div class="workspace-layout">
+        <aside class="panel workspace-files-panel">
+          <div class="panel-head"><h3>Project files</h3><span class="dim" id="workspaceFileCount"></span></div>
+          <div class="workspace-new-file">
+            <input class="input" id="workspaceNewPath" placeholder="new/path.js" maxlength="180" aria-label="New project file path" />
+            <button class="btn ghost small" id="workspaceNewFile">Add file</button>
+          </div>
+          <div class="workspace-files" id="workspaceFiles"><span class="dim">No workspace open</span></div>
+        </aside>
+
+        <section class="panel workspace-editor-panel">
+          <div class="panel-head"><h3 id="workspaceFilePath">Select a file</h3><button class="btn ghost small" id="workspaceSave" disabled>Save file</button></div>
+          <textarea class="workspace-editor" id="workspaceEditor" spellcheck="false" placeholder="Choose a project file to edit" disabled></textarea>
+          <div class="workspace-preview-head"><h3>Static preview</h3><span><button class="btn ghost small" id="workspaceRefreshPreview" type="button">Refresh</button> <a id="workspacePreviewLink" href="#" target="_blank" rel="noreferrer">open</a></span></div>
+          <p class="fine-print">Preview uses a small workspace-owned API. Run the downloaded app locally with <code>npm start</code> for its standalone backend. The hosted workspace does not allow arbitrary shell commands.</p>
+          <iframe class="workspace-preview" id="workspacePreviewFrame" title="Workspace static preview" sandbox="allow-scripts allow-forms" referrerpolicy="no-referrer"></iframe>
+        </section>
+
+        <aside class="workspace-side">
+          <div class="panel">
+            <div class="panel-head"><h3>AI agent drafts · rule-based</h3><span class="chip">approval required</span></div>
+            <p class="fine-print">Try “add a status API endpoint”, “add a contact form”, or “change the theme”. No hosted model or autonomous execution.</p>
+            <textarea class="input full" id="workspaceAgentInput" rows="3" placeholder="describe a small change…"></textarea>
+            <button class="btn primary wide" id="workspaceDraftBtn">Create agent draft</button>
+            <div id="workspaceDraft"></div>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><h3>Safe checks</h3><span class="dim">allowlisted</span></div>
+            <div class="coin-actions">
+              <button class="btn ghost small workspace-command" data-command="check">Check syntax</button>
+              <button class="btn ghost small workspace-command" data-command="status">Git status</button>
+              <button class="btn ghost small workspace-command" data-command="diff">Git diff</button>
+            </div>
+            <pre class="code workspace-command-output" id="workspaceCommandOutput">No command run yet.</pre>
+          </div>
+        </aside>
       </div>
     </section>
   </main>

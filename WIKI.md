@@ -22,11 +22,12 @@ Prefer separate steps? Use [`npm run repo:setup`](./docs/setup.md), then `npm ru
 | `server/lib/indexer.js` | GitHub/local indexing and MCP config generation |
 | `server/lib/retrieval.js` | Grounded chat, search, and file reads |
 | `server/lib/r2n.js` | Repo → Next plans, packs, NFT metadata, and approval records |
-| `app/index.html` | Builder UI shell |
+| `server/lib/workspace.js` | Browser project files, safe checks, previews, Git, ZIPs, and approval-gated agent drafts |
+| `app/index.html` | Builder UI shell and phone-friendly Workspace view |
 | `app/app.js` | UI behavior, touch simulator, and read-only wallet connection |
 | `app/styles.css` | Glass/dark design system |
 | `nft/` | Tracked, unminted NFT provenance draft |
-| `data/` | Generated specs, plans, packs, and approvals; git-ignored |
+| `data/` | Generated specs, plans, packs, approvals, and workspaces; git-ignored |
 | `mcp.example.json` | Tracked MCP client template |
 | `mcp.json` | Generated local bundle; git-ignored |
 
@@ -35,6 +36,7 @@ Prefer separate steps? Use [`npm run repo:setup`](./docs/setup.md), then `npm ru
 - [Setup and quickstart](./docs/setup.md) — install-free GIRMCP startup, verification, and troubleshooting.
 - [GIRMCP and MCP](./docs/girmcp.md) — endpoint, tools, data flow, and source paths.
 - [R2N / BYOXKSH808 builder](./docs/r2n.md) — templates, phases, packs, and approval gate.
+- [Browser project workspace](./docs/workspace.md) — phone editor, safe checks, previews, downloads, and agent approval.
 - [Coin, NFT, and wallet](./docs/coin.md) — what the canvas and wallet actually do.
 - [Real mining with your own coin](./docs/real-mining.md) — the direct answer and the requirements for a real implementation.
 
