@@ -1,0 +1,27 @@
+{
+  "name": "BYOXKSH808 · Coin Provenance",
+  "description": "Draft ERC-721 provenance card for the xksh808 coin repository. Unminted, valueless, and paired with a local touch-mining simulator — not a real coin, sats, or earnings.",
+  "image": "../image.svg",
+  "external_url": "https://github.com/x1500556-ops/xksh808--coin-",
+  "attributes": [
+    { "trait_type": "Runtime", "value": "JavaScript" },
+    { "trait_type": "Primary stack", "value": "React" },
+    { "trait_type": "Files", "display_type": "number", "value": 69 },
+    { "trait_type": "Code files", "display_type": "number", "value": 26 },
+    { "trait_type": "Dependencies", "display_type": "number", "value": 10 },
+    { "trait_type": "Endpoints", "display_type": "number", "value": 0 },
+    { "trait_type": "Talkability", "display_type": "number", "value": 71 },
+    { "trait_type": "License", "value": "MIT" },
+    { "trait_type": "Provenance", "value": "original" },
+    { "trait_type": "Era", "value": "2026-12" }
+  ],
+  "provenance": {
+    "repo": "https://github.com/x1500556-ops/xksh808--coin-",
+    "ref": "working-tree",
+    "specVersion": "1.1.0",
+    "generatedBy": "girmcp/gitreverse",
+    "note": "Draft metadata generated from the local checkout; replace image with a pinned IPFS URI before any real mint."
+  },
+  "status": "draft-unminted",
+  "transactions": false
+}

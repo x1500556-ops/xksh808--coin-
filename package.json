@@ -19,7 +19,16 @@
   "license": "MIT",
   "scripts": {
     "start": "react-scripts start",
-    "build": "react-scripts build"
+    "build": "react-scripts build",
+    "repo:serve": "node server/index.js",
+    "repo:sync": "node server/cli.js sync",
+    "repo:local": "node server/cli.js local .",
+    "repo:spec": "node server/cli.js spec",
+    "repo:ask": "node server/cli.js ask",
+    "repo:plan": "node server/cli.js plan",
+    "repo:build": "node server/cli.js build",
+    "repo:approve": "node server/cli.js approve",
+    "repo:mcp": "node server/cli.js mcp-config"
   },
   "browserslist": {
     "production": [
