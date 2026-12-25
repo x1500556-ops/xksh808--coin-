@@ -123,3 +123,51 @@ npm run build
 Now you can host the contents of the build folder on a server.
 
 That's it! you're done.
+
+---
+
+## GIRMCP + R2N / BYOXKSH808
+
+This checkout also contains a zero-dependency Node server for reverse-engineering repos, talking to them over MCP, and turning selected repos into a downloadable build pack.
+
+### Run the builder
+
+[Open the linked wiki and path map](WIKI.md) for setup, architecture, coin, and real-mining notes.
+
+```sh
+npm run repo:quickstart
+# or, separately:
+npm run repo:setup
+npm run repo:serve
+# open http://localhost:8080
+```
+
+`repo:quickstart` indexes the current checkout and starts the server without requiring `npm install` for GIRMCP. The server binds `0.0.0.0` for the Arena preview. Index the current checkout without network access, or sync your GitHub owner (the owner is derived from `origin`, or set `GH_OWNER` explicitly):
+
+```sh
+npm run repo:local
+GH_OWNER=x1500556-ops npm run repo:sync
+```
+
+`data/` contains generated specs, plans, packs, approval records, and browser workspaces and is intentionally git-ignored. `mcp.example.json` is the tracked MCP template; `npm run repo:mcp` writes the full local `mcp.json` after indexing.
+
+### Talk to repos over MCP
+
+```text
+POST /mcp
+POST /mcp?repo=owner/name
+```
+
+Send JSON-RPC 2.0 messages such as `initialize`, `tools/list`, and `tools/call`. The server exposes repository inventory, gitreverse specs, code/file reads, grounded repo chat, R2N planning/building, NFT metadata, mint templates, sync, and explicit draft approval. `r2n_approve` records approval only; it never pushes, publishes, mints, or signs a wallet transaction.
+
+### BYOXKSH808 builder
+
+The Build view offers plain-language templates for **website, editor, phone, game, poster, video, chatbot, and shop**. One tap creates a phased plan; the next step creates a ZIP containing the app shell, provenance, build plan, agent notes, MCP wiring, and optional NFT metadata. Packs start as drafts. RSIS808 approval is a local review gate, and any later repository work should use a branch and PR rather than overwrite `main`.
+
+### Browser project workspace
+
+Open **Workspace** for a phone-friendly editor with real project files, a sandboxed static preview, fixed syntax/Git checks, a downloadable zero-dependency Node starter, and approval-gated agent drafts. It is a browser project workspace—not a Linux VM or remote desktop—and does not expose arbitrary shell commands or publish anything automatically. See the [workspace guide](docs/workspace.md) for the full-stack/local-run boundary and approval behavior.
+
+### Coin and wallet boundary
+
+The coin canvas is a visual layer beneath the glass UI. Touch/move adds **local simulated points** while the page is visible; it pauses in a hidden tab and does not mine real coin or sats, use wallet funds, or promise earnings. A tracked draft is in `nft/`; the Coin view can also generate mint-ready ERC-721 metadata and a zero-address mint template, but does not mint anything. Wallet connection is read-only (`eth_accounts` / user-initiated `eth_requestAccounts`) and never requests a seed phrase, signature, transfer, or payout. Any future on-chain action requires a separate explicit approval.

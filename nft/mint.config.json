@@ -1,0 +1,24 @@
+{
+  "_comment": "DRAFT ONLY. Zero address and zero cost. Review and explicitly approve before replacing with a real contract; GIRMCP does not mint or send transactions.",
+  "status": "draft-unminted",
+  "transactions": false,
+  "CONTRACT_ADDRESS": "0x0000000000000000000000000000000000000000",
+  "SCAN_LINK": "",
+  "NETWORK": { "NAME": "Polygon", "SYMBOL": "Matic", "ID": 137 },
+  "NFT_NAME": "BYOXKSH808 Coin Provenance",
+  "SYMBOL": "MENE",
+  "MAX_SUPPLY": 1,
+  "WEI_COST": 0,
+  "DISPLAY_COST": 0,
+  "GAS_LIMIT": 285000,
+  "MARKETPLACE": "OpenSea",
+  "MARKETPLACE_LINK": "",
+  "SHOW_BACKGROUND": true,
+  "R2N_PROVENANCE": [
+    {
+      "repo": "https://github.com/x1500556-ops/xksh808--coin-",
+      "ref": "working-tree",
+      "metadata": "nft/metadata/xksh808-coin.json"
+    }
+  ]
+}

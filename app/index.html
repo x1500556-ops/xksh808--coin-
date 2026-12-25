@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>BYOXKSH808 · GIRMCP repo builder + coin simulator</title>
+<meta name="description" content="Gitreverse every repo you own into a spec an agent can read, expose them over one MCP endpoint, then build from them." />
+<link rel="stylesheet" href="/assets/styles.css" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%230a0b0f'/><path d='M9 23V9h9' stroke='%23b6ff3c' stroke-width='3' fill='none'/><circle cx='22' cy='22' r='3' fill='%239d7bff'/></svg>" />
+</head>
+<body>
+<canvas id="mineLayer" aria-hidden="true"></canvas>
+<div class="vignette"></div>
+<div class="grain"></div>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="mark">GIR<span class="mark-accent">MCP</span></span>
+    <span class="brand-sub">git reverse · mcp · byoxksh808</span>
+  </div>
+  <div class="stat-strip" id="statStrip">
+    <div class="stat"><b id="statRepos">—</b><span>repos</span></div>
+    <div class="stat"><b id="statFiles">—</b><span>files</span></div>
+    <div class="stat"><b id="statRoutes">—</b><span>endpoints</span></div>
+    <div class="stat"><b id="statTalk">—</b><span>talk score</span></div>
+  </div>
+  <div class="top-actions">
+    <div class="miner" id="miner" title="Touch / move anywhere to add simulated work. Local simulation only — no real coin or earnings.">
+      <span class="coin-glyph">◈</span>
+      <span class="miner-read">
+        <b id="minerHash">idle · sim</b>
+        <span><span class="sym" id="minerTotal">0.000000</span> <span id="minerSym">MENE</span> · <span class="sim-label">sim</span> · touch</span>
+      </span>
+    </div>
+    <button class="btn ghost" id="copyEndpoint" title="Copy the MCP endpoint">
+      <span class="dot"></span><code id="endpointLabel">/mcp</code>
+    </button>
+    <button class="btn primary" id="syncBtn">Sync repos</button>
+  </div>
+</header>
+
+<div class="shell">
+  <nav class="rail" id="rail">
+    <button class="rail-item active" data-view="repos"><span>01</span>Repos</button>
+    <button class="rail-item" data-view="talk"><span>02</span>Talk</button>
+    <button class="rail-item" data-view="reverse"><span>03</span>Reverse</button>
+    <button class="rail-item" data-view="build"><span>04</span>BYO Build</button>
+    <button class="rail-item" data-view="coin"><span>05</span>Coin</button>
+    <button class="rail-item" data-view="mcp"><span>06</span>MCP</button>
+    <button class="rail-item" data-view="workspace"><span>07</span>Workspace</button>
+    <div class="rail-foot">
+      <div class="mini" id="githubState">checking github…</div>
+      <div class="mini" id="syncState">not synced this session</div>
+    </div>
+  </nav>
+
+  <main class="views">
+    <!-- 01 REPOS -->
+    <section class="view active" id="view-repos">
+      <div class="view-head">
+        <div>
+          <p class="eyebrow">01 / inventory</p>
+          <h1>Every repo, reverse-engineered</h1>
+          <p class="lede">gitreverse reads each repo's tree, manifests, routes and env, and writes a spec an agent can actually use. Sync once, then talk to any of them.</p>
+        </div>
+        <div class="head-tools">
+          <input class="input" id="repoSearch" placeholder="filter repos…" autocomplete="off" />
+          <select class="input" id="repoSort">
+            <option value="talk">sort: talk score</option>
+            <option value="pushed">sort: recently pushed</option>
+            <option value="files">sort: size</option>
+            <option value="name">sort: name</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="sync-banner hidden" id="syncBanner">
+        <div class="bar"><i id="syncBar" style="width:0%"></i></div>
+        <div class="sync-copy"><span id="syncText">starting…</span><span id="syncCount"></span></div>
+      </div>
+
+      <div class="empty hidden" id="reposEmpty">
+        <h3>No specs yet</h3>
+        <p>Hit <b>Sync repos</b>. I'll discover everything your token can see, gitreverse each one, and wire an MCP endpoint per repo.</p>
+        <div class="empty-actions">
+          <button class="btn primary" id="emptySync">Sync my repos</button>
+          <button class="btn ghost" id="emptyLocal">Index this checkout</button>
+        </div>
+      </div>
+
+      <div class="repo-grid" id="repoGrid"></div>
+    </section>
+
+    <!-- 02 TALK -->
+    <section class="view" id="view-talk">
+      <div class="view-head">
+        <div>
+          <p class="eyebrow">02 / conversation</p>
+          <h1>Talk to your repos</h1>
+          <p class="lede">Grounded answers with file citations — no API key, no hallucinated paths. Scope it to one repo or ask across all of them.</p>
+        </div>
+      </div>
+      <div class="talk-scope" id="talkScope"></div>
+      <div class="chat" id="chat">
+        <div class="chat-log" id="chatLog">
+          <div class="msg assistant">
+            <div class="msg-body">
+              <p>I've got your repos indexed. Ask me things like:</p>
+              <ul class="msg-list">
+                <li>"what is this repo actually doing?"</li>
+                <li>"where do the API routes live?"</li>
+                <li>"how do I run it, and what env does it need?"</li>
+                <li>"compare my two biggest apps — which do I build from?"</li>
+                <li>"show me src/App.js"</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+        <div class="suggest" id="suggest"></div>
+        <form class="composer" id="chatForm">
+          <textarea id="chatInput" rows="1" placeholder="ask your repos anything…  (⏎ to send, ⇧⏎ for newline)"></textarea>
+          <button class="btn primary" type="submit" id="chatSend">Send</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- 03 REVERSE -->
+    <section class="view" id="view-reverse">
+      <div class="view-head">
+        <div>
+          <p class="eyebrow">03 / gitreverse</p>
+          <h1>The spec</h1>
+          <p class="lede">Stack, layers, routes, dependencies, env, risks — the machine-readable truth about a repo.</p>
+        </div>
+        <div class="head-tools">
+          <select class="input wide" id="reversePick"></select>
+        </div>
+      </div>
+      <div class="reverse-layout">
+        <div class="reverse-main" id="reverseMain">
+          <div class="empty"><h3>Pick a repo</h3><p>Choose one above to see its reverse-engineered spec.</p></div>
+        </div>
+        <aside class="reverse-side" id="reverseSide"></aside>
+      </div>
+    </section>
+
+    <!-- 04 BUILD -->
+    <section class="view" id="view-build">
+      <div class="view-head">
+        <div>
+          <p class="eyebrow">04 / byoxksh808 · repo → next</p>
+          <h1>BYOXKSH808</h1>
+          <p class="lede">Say what you want in plain words. Pick a template, tap one big button, and get a runnable draft with provenance and MCP wiring. No paywall, no sign-in, no automatic publish.</p>
+        </div>
+      </div>
+      <div class="byo-banner">
+        <span><b>BYO</b> your own stack</span><span>local drafts</span><span>RSIS808 approval gate</span><span>branch + PR, never overwrite</span>
+      </div>
+
+      <div class="steps" id="buildSteps">
+        <div class="step-tab active" data-step="1"><b>1</b>Sources</div>
+        <div class="step-tab" data-step="2"><b>2</b>Goal</div>
+        <div class="step-tab" data-step="3"><b>3</b>Plan</div>
+        <div class="step-tab" data-step="4"><b>4</b>Pack</div>
+      </div>
+
+      <div class="builder">
+        <div class="builder-pane">
+          <div class="pane-block" id="pane-sources">
+            <label class="field-label">Sources</label>
+            <input class="input full" id="buildSearch" placeholder="filter repos to pick from…" />
+            <div class="pick-list" id="buildList"></div>
+            <div class="pick-foot"><span id="pickedCount">0 picked</span><button class="btn ghost small" id="clearPicks">clear</button></div>
+          </div>
+          <div class="pane-block hidden" id="pane-goal">
+            <label class="field-label">Make it</label>
+            <div class="kind-grid" id="kindGrid">
+              <button type="button" data-kind="website" class="active">Website</button>
+              <button type="button" data-kind="editor">Editor</button>
+              <button type="button" data-kind="phone">Phone</button>
+              <button type="button" data-kind="game">Game</button>
+              <button type="button" data-kind="poster">Poster</button>
+              <button type="button" data-kind="video">Video</button>
+              <button type="button" data-kind="chatbot">Chatbot</button>
+              <button type="button" data-kind="shop">Shop</button>
+            </div>
+            <label class="field-label">What are you building?</label>
+            <textarea class="input full" id="buildGoal" rows="3">Build a polished website from my repos, with one plain-language button and no sign-in.</textarea>
+            <label class="field-label">Name (optional)</label>
+            <input class="input full" id="buildName" placeholder="optional — auto-named from the primary source" />
+            <label class="field-label">Pack contents</label>
+            <div class="seg" id="modeSeg">
+              <button data-mode="app">App shell</button>
+              <button data-mode="nft">NFT draft</button>
+              <button data-mode="both" class="active">Both</button>
+            </div>
+            <button class="btn primary wide build-cta" id="planBtn">Build it — one tap →</button>
+            <div class="approval-note"><b>RSIS808</b> Creates a draft only. You approve it before any manual publish; repo work uses a branch and PR, never an overwrite.</div>
+          </div>
+        </div>
+        <div class="builder-out" id="builderOut">
+          <div class="empty"><h3>Nothing built yet</h3><p>Pick sources on the left, then generate a plan. Everything here comes from real gitreverse specs.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 05 COIN -->
+    <section class="view" id="view-coin">
+      <div class="view-head">
+        <div>
+          <p class="eyebrow">05 / coin layer</p>
+          <h1>A coin beneath the UI</h1>
+          <p class="lede">The coin canvas sits under the glass interface. Touch it to add simulated work; the NFT is a repo-provenance draft and the wallet is read-only.</p>
+        </div>
+      </div>
+
+      <div class="coin-layout">
+        <div class="panel coin-art-panel">
+          <div class="panel-head"><h3>Coin repo → NFT draft</h3><span class="chip">not minted</span></div>
+          <img class="coin-art" id="nftCard" alt="Generated repo provenance card" hidden />
+          <div class="nft-meta" id="nftMeta">Loading coin-repo metadata…</div>
+          <a class="btn ghost small" id="nftDownload" href="/api/nft/metadata?download=1" download>Download metadata</a>
+        </div>
+
+        <div class="panel wallet-panel">
+          <div class="panel-head"><h3>Wallet · read-only</h3><span class="chip">no keys</span></div>
+          <p class="dim">Connect an injected browser wallet to view an authorized address. GIRMCP never asks for a seed phrase and never sends a transaction.</p>
+          <div class="wallet-status" id="walletStatus" role="status">checking wallet…</div>
+          <code class="wallet-address" id="walletAddress">not connected</code>
+          <div class="coin-actions">
+            <button class="btn primary" id="walletConnect">Connect wallet</button>
+            <button class="btn ghost" id="walletForget">Forget address</button>
+          </div>
+          <p class="fine-print">No real mint, payout, or “make money” claim. Any future transaction needs a separate explicit approval.</p>
+        </div>
+      </div>
+
+      <div class="panel coin-sim-panel">
+        <div class="panel-head"><h3>Touch-mining simulator</h3><span class="chip sim-chip">SIMULATED · NO VALUE</span></div>
+        <p class="dim">The visual layer stays alive while the page is visible. Simulated points accrue only from touch/move energy; they pause when the tab is hidden. This is not cryptojacking and does not use your wallet or mine real sats.</p>
+        <div class="coin-stats">
+          <div><b id="coinPoints">0.000000</b><span>sim points</span></div>
+          <div><b id="coinRate">idle</b><span>sim hash rate</span></div>
+          <div><b id="coinTouches">0</b><span>touches</span></div>
+        </div>
+        <div class="coin-actions">
+          <button class="btn ghost" id="wakeLockBtn">Keep screen on</button>
+          <button class="btn ghost" id="resetMineBtn">Reset sim points</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><h3>Source contract · read only</h3><span class="dim">from this coin repo</span></div>
+        <code class="contract-code" id="sourceContract">loading…</code>
+        <a class="btn ghost small" id="mintConfigLink" href="/api/nft/mint-config" target="_blank" rel="noreferrer">Open zero-address mint template</a>
+      </div>
+    </section>
+
+    <!-- 06 MCP -->
+    <section class="view" id="view-mcp">
+      <div class="view-head">
+        <div>
+          <p class="eyebrow">06 / connect</p>
+          <h1>One endpoint for every repo</h1>
+          <p class="lede">Point Claude Desktop, Cursor, VS Code, ChatGPT connectors or your own agent at this server. Add <code>?repo=owner/name</code> to scope a client to a single repo.</p>
+        </div>
+      </div>
+
+      <div class="mcp-grid" id="mcpEndpoints"></div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h3>Client config</h3>
+          <div class="seg small" id="cfgSeg">
+            <button data-fmt="claude" class="active">Claude / mcp-remote</button>
+            <button data-fmt="cursor">Cursor / VS Code</button>
+            <button data-fmt="raw">Raw bundle</button>
+          </div>
+        </div>
+        <pre class="code" id="cfgCode">loading…</pre>
+        <button class="btn ghost small" id="copyCfg">copy config</button>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><h3>Tools the server exposes</h3></div>
+        <div class="tool-table" id="toolTable"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><h3>Per-repo endpoints</h3><span class="dim" id="perRepoCount"></span></div>
+        <div class="per-repo" id="perRepoList"></div>
+      </div>
+    </section>
+    <!-- 07 WORKSPACE -->
+    <section class="view" id="view-workspace">
+      <div class="view-head">
+        <div>
+          <p class="eyebrow">07 / browser linux-style workspace</p>
+          <h1>Build from your phone</h1>
+          <p class="lede">A browser project workspace for full-stack apps and agent-style drafts. Edit real files, preview the UI, run safe checks, and download a runnable Node app. This is not a Linux VM or remote desktop; there is no arbitrary shell or automatic publishing.</p>
+        </div>
+      </div>
+
+      <div class="panel workspace-toolbar">
+        <div class="workspace-create">
+          <input class="input" id="workspaceName" placeholder="new app name" maxlength="60" />
+          <button class="btn primary" id="workspaceCreate">New workspace</button>
+        </div>
+        <select class="input" id="workspaceSelect" aria-label="Open workspace"></select>
+        <a class="btn ghost" id="workspaceDownload" href="#">Download app .zip</a>
+      </div>
+      <div class="workspace-status" id="workspaceStatus">Create a workspace or choose an existing one.</div>
+
+      <div class="workspace-layout">
+        <aside class="panel workspace-files-panel">
+          <div class="panel-head"><h3>Project files</h3><span class="dim" id="workspaceFileCount"></span></div>
+          <div class="workspace-new-file">
+            <input class="input" id="workspaceNewPath" placeholder="new/path.js" maxlength="180" aria-label="New project file path" />
+            <button class="btn ghost small" id="workspaceNewFile">Add file</button>
+          </div>
+          <div class="workspace-files" id="workspaceFiles"><span class="dim">No workspace open</span></div>
+        </aside>
+
+        <section class="panel workspace-editor-panel">
+          <div class="panel-head"><h3 id="workspaceFilePath">Select a file</h3><button class="btn ghost small" id="workspaceSave" disabled>Save file</button></div>
+          <textarea class="workspace-editor" id="workspaceEditor" spellcheck="false" placeholder="Choose a project file to edit" disabled></textarea>
+          <div class="workspace-preview-head"><h3>Static preview</h3><span><button class="btn ghost small" id="workspaceRefreshPreview" type="button">Refresh</button> <a id="workspacePreviewLink" href="#" target="_blank" rel="noreferrer">open</a></span></div>
+          <p class="fine-print">Preview uses a small workspace-owned API. Run the downloaded app locally with <code>npm start</code> for its standalone backend. The hosted workspace does not allow arbitrary shell commands.</p>
+          <iframe class="workspace-preview" id="workspacePreviewFrame" title="Workspace static preview" sandbox="allow-scripts allow-forms" referrerpolicy="no-referrer"></iframe>
+        </section>
+
+        <aside class="workspace-side">
+          <div class="panel">
+            <div class="panel-head"><h3>AI agent drafts · rule-based</h3><span class="chip">approval required</span></div>
+            <p class="fine-print">Try “add a status API endpoint”, “add a contact form”, or “change the theme”. No hosted model or autonomous execution.</p>
+            <textarea class="input full" id="workspaceAgentInput" rows="3" placeholder="describe a small change…"></textarea>
+            <button class="btn primary wide" id="workspaceDraftBtn">Create agent draft</button>
+            <div id="workspaceDraft"></div>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><h3>Safe checks</h3><span class="dim">allowlisted</span></div>
+            <div class="coin-actions">
+              <button class="btn ghost small workspace-command" data-command="check">Check syntax</button>
+              <button class="btn ghost small workspace-command" data-command="status">Git status</button>
+              <button class="btn ghost small workspace-command" data-command="diff">Git diff</button>
+            </div>
+            <pre class="code workspace-command-output" id="workspaceCommandOutput">No command run yet.</pre>
+          </div>
+        </aside>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="toast-wrap" id="toasts"></div>
+<div class="modal hidden" id="modal">
+  <div class="modal-card">
+    <div class="modal-head"><h3 id="modalTitle">file</h3><button class="btn ghost small" id="modalClose">close</button></div>
+    <pre class="code tall" id="modalBody"></pre>
+  </div>
+</div>
+
+<script src="/assets/app.js"></script>
+</body>
+</html>

@@ -140,3 +140,8 @@ dist
 # OSX
 
 .DS_Store
+# GIRMCP / R2N runtime data (indexed specs, packs, generated configs)
+data/
+*.zip
+# Generated locally by `npm run repo:mcp`; commit mcp.example.json instead.
+/mcp.json

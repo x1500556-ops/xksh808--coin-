@@ -1,0 +1,27 @@
+{
+  "_comment": "Copy to mcp.json or run `npm run repo:mcp` after `npm run repo:serve`. Set R2N_PUBLIC_URL to the public preview origin; do not commit generated runtime configs.",
+  "mcpServers": {
+    "girmcp": {
+      "type": "http",
+      "url": "http://localhost:8080/mcp",
+      "_tools": [
+        "list_repos",
+        "repo_overview",
+        "search_code",
+        "read_file",
+        "gitreverse",
+        "r2n_plan",
+        "r2n_build",
+        "r2n_approve",
+        "nft_metadata",
+        "nft_mint_config",
+        "sync_repos",
+        "ask_repos"
+      ]
+    },
+    "girmcp-coin": {
+      "type": "http",
+      "url": "http://localhost:8080/mcp?repo=x1500556-ops%2Fxksh808--coin-"
+    }
+  }
+}
